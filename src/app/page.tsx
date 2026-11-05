@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
@@ -115,11 +115,35 @@ export default function Home() {
     return () => clearInterval(interval)
   }, [isSessionActive])
 
+  // One shared timer hides the prompt card, so overlapping triggers (the
+  // periodic prompt and the emotion buttons) can't hide a newer prompt early
+  // or fire after the component unmounts.
+  const promptHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const clearPromptTimer = useCallback(() => {
+    if (promptHideTimer.current) {
+      clearTimeout(promptHideTimer.current)
+      promptHideTimer.current = null
+    }
+  }, [])
+
+  const flashPrompt = useCallback(
+    (durationMs: number) => {
+      clearPromptTimer()
+      setShowPrompt(true)
+      promptHideTimer.current = setTimeout(() => {
+        setShowPrompt(false)
+        promptHideTimer.current = null
+      }, durationMs)
+    },
+    [clearPromptTimer]
+  )
+
+  useEffect(() => clearPromptTimer, [clearPromptTimer])
+
   // Show prompts periodically
   useEffect(() => {
     if (!isSessionActive) return
-
-    let hideTimer: ReturnType<typeof setTimeout> | undefined
 
     const interval = setInterval(() => {
       const filtered =
@@ -128,16 +152,11 @@ export default function Home() {
           : romanticPrompts.filter((p) => p.category === promptCategory)
       if (filtered.length === 0) return
       setCurrentPrompt(filtered[Math.floor(Math.random() * filtered.length)])
-      setShowPrompt(true)
-      if (hideTimer) clearTimeout(hideTimer)
-      hideTimer = setTimeout(() => setShowPrompt(false), 5000)
+      flashPrompt(5000)
     }, 8000)
 
-    return () => {
-      clearInterval(interval)
-      if (hideTimer) clearTimeout(hideTimer)
-    }
-  }, [isSessionActive, promptCategory])
+    return () => clearInterval(interval)
+  }, [isSessionActive, promptCategory, flashPrompt])
 
   // Pairing simulation
   const handlePairing = useCallback(() => {
@@ -954,8 +973,7 @@ export default function Home() {
                         size="sm"
                         onClick={() => {
                           setCurrentEmotion(emotion)
-                          setShowPrompt(true)
-                          setTimeout(() => setShowPrompt(false), 3000)
+                          flashPrompt(3000)
                         }}
                         className="rounded-full border-[#E8B4B8] hover:bg-[#FCE4EC] hover:border-[#FF6B9D]"
                       >
