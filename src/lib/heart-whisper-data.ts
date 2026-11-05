@@ -138,3 +138,51 @@ export function formatSessionTime(seconds: number): string {
   const secs = safe % 60;
   return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
 }
+
+/** Returns a number in [0, 1); defaults to Math.random. Injectable for tests. */
+export type RandomSource = () => number;
+
+/**
+ * No-noise random source. Used for the first render so the server-rendered
+ * charts match what the client hydrates (Math.random would differ).
+ */
+export const steadyRandom: RandomSource = () => 0.5;
+
+export interface EcgPoint {
+  time: number;
+  value: number;
+}
+
+export interface VoicePoint {
+  time: number;
+  pitch: number;
+  tone: number;
+  rate: number;
+}
+
+// One simulated heartbeat (P wave, QRS complex, T wave) spread over 10 samples.
+const ECG_BEAT_SHAPE = [0, 0, 0.2, 1, -0.3, 0.5, 0.1, 0, 0, 0];
+
+/** Simulated ECG trace: five beats with ±0.05 noise. */
+export function generateECGData(random: RandomSource = Math.random): EcgPoint[] {
+  return Array.from({ length: 50 }, (_, i) => ({
+    time: i,
+    value: ECG_BEAT_SHAPE[i % ECG_BEAT_SHAPE.length] + (random() * 0.1 - 0.05),
+  }));
+}
+
+/** Simulated voice metrics: pitch (Hz), tone (0–1) and speech rate (wpm). */
+export function generateVoiceData(random: RandomSource = Math.random): VoicePoint[] {
+  return Array.from({ length: 20 }, (_, i) => ({
+    time: i,
+    pitch: 150 + Math.sin(i * 0.5) * 30 + random() * 20,
+    tone: 0.5 + Math.sin(i * 0.3) * 0.3 + random() * 0.1,
+    rate: 120 + Math.cos(i * 0.4) * 20 + random() * 10,
+  }));
+}
+
+/** Simulated heart rate drift: moves up to ±5 bpm, clamped to 60–120. */
+export function nextHeartRate(previous: number, random: RandomSource = Math.random): number {
+  const change = random() * 10 - 5;
+  return Math.round(Math.max(60, Math.min(120, previous + change)));
+}
