@@ -17,6 +17,10 @@ import {
   romanticPrompts,
   connectionModes,
   formatSessionTime,
+  generateECGData,
+  generateVoiceData,
+  nextHeartRate,
+  steadyRandom,
   type Emotion,
   type Prompt,
 } from '@/lib/heart-whisper-data'
@@ -61,44 +65,14 @@ const FloatingHearts = () => {
   )
 }
 
-// Heart Rate ECG Data Generator
-const generateECGData = () => {
-  const data: { time: number; value: number }[] = []
-  for (let i = 0; i < 50; i++) {
-    let value = 0
-    const phase = i % 10
-    if (phase === 0) value = 0
-    else if (phase === 2) value = 0.2
-    else if (phase === 3) value = 1
-    else if (phase === 4) value = -0.3
-    else if (phase === 5) value = 0.5
-    else if (phase === 6) value = 0.1
-    else value = 0
-
-    data.push({
-      time: i,
-      value: value + (Math.random() * 0.1 - 0.05)
-    })
-  }
-  return data
-}
-
-// Voice Analysis Data Generator
-const generateVoiceData = () => {
-  return Array.from({ length: 20 }, (_, i) => ({
-    time: i,
-    pitch: 150 + Math.sin(i * 0.5) * 30 + Math.random() * 20,
-    tone: 0.5 + Math.sin(i * 0.3) * 0.3 + Math.random() * 0.1,
-    rate: 120 + Math.cos(i * 0.4) * 20 + Math.random() * 10
-  }))
-}
-
 // Main Page Component
 export default function Home() {
   // State management
   const [heartRate, setHeartRate] = useState(72)
-  const [ecgData, setEcgData] = useState(generateECGData())
-  const [voiceData, setVoiceData] = useState(generateVoiceData())
+  // Noise-free first render so server HTML and client hydration match;
+  // live (random) data starts once a session runs.
+  const [ecgData, setEcgData] = useState(() => generateECGData(steadyRandom))
+  const [voiceData, setVoiceData] = useState(() => generateVoiceData(steadyRandom))
   const [currentEmotion, setCurrentEmotion] = useState<Emotion>(emotions[0])
   const [detectionAccuracy, setDetectionAccuracy] = useState(87)
   const [currentPrompt, setCurrentPrompt] = useState<Prompt>(romanticPrompts[0])
@@ -116,11 +90,7 @@ export default function Home() {
     if (!isSessionActive) return
     
     const interval = setInterval(() => {
-      setHeartRate(prev => {
-        const change = Math.random() * 10 - 5
-        const newRate = Math.max(60, Math.min(120, prev + change))
-        return Math.round(newRate)
-      })
+      setHeartRate(prev => nextHeartRate(prev))
       setEcgData(generateECGData())
       setVoiceData(generateVoiceData())
       
