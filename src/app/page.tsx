@@ -1005,12 +1005,18 @@ export default function Home() {
                   <h4 className="font-semibold text-[#8B2252] mb-4 text-center">
                     Trigger Emotional States
                   </h4>
+                  {!isSessionActive && (
+                    <p className="text-sm text-[#4A2C40]/60 mb-4 text-center">
+                      Start a session to try these.
+                    </p>
+                  )}
                   <div className="flex flex-wrap justify-center gap-3">
                     {emotions.map((emotion) => (
                       <Button
                         key={emotion.name}
                         variant="outline"
                         size="sm"
+                        disabled={!isSessionActive}
                         onClick={() => {
                           setCurrentEmotion(emotion)
                           flashPrompt(3000)
