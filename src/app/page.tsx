@@ -82,6 +82,8 @@ export default function Home() {
   const [sessionTime, setSessionTime] = useState(0)
   const [mutualConsent, setMutualConsent] = useState(false)
   const [isPaired, setIsPaired] = useState(false)
+  const [isPairing, setIsPairing] = useState(false)
+  const pairingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
   const [promptStyle, setPromptStyle] = useState<'gentle' | 'bold' | 'poetic'>('gentle')
 
@@ -193,14 +195,33 @@ export default function Home() {
     setSessionTime(0)
     setShowPrompt(false)
     setMutualConsent(false)
+    if (pairingTimer.current) {
+      clearTimeout(pairingTimer.current)
+      pairingTimer.current = null
+    }
+    setIsPairing(false)
     setIsPaired(false)
   }, [clearPromptTimer])
 
   // Pairing simulation
+  // Repeated clicks reuse one timer, and it's cleared on unmount.
   const handlePairing = useCallback(() => {
+    if (pairingTimer.current) clearTimeout(pairingTimer.current)
     setIsPaired(false)
-    setTimeout(() => setIsPaired(true), 2000)
+    setIsPairing(true)
+    pairingTimer.current = setTimeout(() => {
+      setIsPaired(true)
+      setIsPairing(false)
+      pairingTimer.current = null
+    }, 2000)
   }, [])
+
+  useEffect(
+    () => () => {
+      if (pairingTimer.current) clearTimeout(pairingTimer.current)
+    },
+    []
+  )
 
   // Filter prompts by category
   const filteredPrompts = useMemo(() => {
@@ -863,12 +884,18 @@ export default function Home() {
                 <div className="mt-8 text-center">
                   <Button
                     onClick={handlePairing}
+                    disabled={isPairing}
                     className="bg-gradient-to-r from-[#FF6B9D] to-[#FF8FB1] hover:from-[#FF8FB1] hover:to-[#FF6B9D] text-white rounded-full px-8"
                   >
                     {isPaired ? (
                       <>
                         <CheckCircle2 className="w-4 h-4 mr-2" />
                         Paired Successfully
+                      </>
+                    ) : isPairing ? (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2 animate-spin" />
+                        Pairing…
                       </>
                     ) : (
                       <>
@@ -886,7 +913,7 @@ export default function Home() {
                     >
                       <Badge className="bg-green-100 text-green-700 border-green-200">
                         <Activity className="w-3 h-3 mr-1" />
-                        Session Active
+                        Devices Connected
                       </Badge>
                     </motion.div>
                   )}
