@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
@@ -17,6 +17,10 @@ import {
   romanticPrompts,
   connectionModes,
   formatSessionTime,
+  generateECGData,
+  generateVoiceData,
+  nextHeartRate,
+  steadyRandom,
   type Emotion,
   type Prompt,
 } from '@/lib/heart-whisper-data'
@@ -61,44 +65,14 @@ const FloatingHearts = () => {
   )
 }
 
-// Heart Rate ECG Data Generator
-const generateECGData = () => {
-  const data: { time: number; value: number }[] = []
-  for (let i = 0; i < 50; i++) {
-    let value = 0
-    const phase = i % 10
-    if (phase === 0) value = 0
-    else if (phase === 2) value = 0.2
-    else if (phase === 3) value = 1
-    else if (phase === 4) value = -0.3
-    else if (phase === 5) value = 0.5
-    else if (phase === 6) value = 0.1
-    else value = 0
-
-    data.push({
-      time: i,
-      value: value + (Math.random() * 0.1 - 0.05)
-    })
-  }
-  return data
-}
-
-// Voice Analysis Data Generator
-const generateVoiceData = () => {
-  return Array.from({ length: 20 }, (_, i) => ({
-    time: i,
-    pitch: 150 + Math.sin(i * 0.5) * 30 + Math.random() * 20,
-    tone: 0.5 + Math.sin(i * 0.3) * 0.3 + Math.random() * 0.1,
-    rate: 120 + Math.cos(i * 0.4) * 20 + Math.random() * 10
-  }))
-}
-
 // Main Page Component
 export default function Home() {
   // State management
   const [heartRate, setHeartRate] = useState(72)
-  const [ecgData, setEcgData] = useState(generateECGData())
-  const [voiceData, setVoiceData] = useState(generateVoiceData())
+  // Noise-free first render so server HTML and client hydration match;
+  // live (random) data starts once a session runs.
+  const [ecgData, setEcgData] = useState(() => generateECGData(steadyRandom))
+  const [voiceData, setVoiceData] = useState(() => generateVoiceData(steadyRandom))
   const [currentEmotion, setCurrentEmotion] = useState<Emotion>(emotions[0])
   const [detectionAccuracy, setDetectionAccuracy] = useState(87)
   const [currentPrompt, setCurrentPrompt] = useState<Prompt>(romanticPrompts[0])
@@ -108,6 +82,8 @@ export default function Home() {
   const [sessionTime, setSessionTime] = useState(0)
   const [mutualConsent, setMutualConsent] = useState(false)
   const [isPaired, setIsPaired] = useState(false)
+  const [isPairing, setIsPairing] = useState(false)
+  const pairingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
   const [promptStyle, setPromptStyle] = useState<'gentle' | 'bold' | 'poetic'>('gentle')
 
@@ -116,11 +92,7 @@ export default function Home() {
     if (!isSessionActive) return
     
     const interval = setInterval(() => {
-      setHeartRate(prev => {
-        const change = Math.random() * 10 - 5
-        const newRate = Math.max(60, Math.min(120, prev + change))
-        return Math.round(newRate)
-      })
+      setHeartRate(prev => nextHeartRate(prev))
       setEcgData(generateECGData())
       setVoiceData(generateVoiceData())
       
@@ -145,11 +117,35 @@ export default function Home() {
     return () => clearInterval(interval)
   }, [isSessionActive])
 
+  // One shared timer hides the prompt card, so overlapping triggers (the
+  // periodic prompt and the emotion buttons) can't hide a newer prompt early
+  // or fire after the component unmounts.
+  const promptHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const clearPromptTimer = useCallback(() => {
+    if (promptHideTimer.current) {
+      clearTimeout(promptHideTimer.current)
+      promptHideTimer.current = null
+    }
+  }, [])
+
+  const flashPrompt = useCallback(
+    (durationMs: number) => {
+      clearPromptTimer()
+      setShowPrompt(true)
+      promptHideTimer.current = setTimeout(() => {
+        setShowPrompt(false)
+        promptHideTimer.current = null
+      }, durationMs)
+    },
+    [clearPromptTimer]
+  )
+
+  useEffect(() => clearPromptTimer, [clearPromptTimer])
+
   // Show prompts periodically
   useEffect(() => {
     if (!isSessionActive) return
-
-    let hideTimer: ReturnType<typeof setTimeout> | undefined
 
     const interval = setInterval(() => {
       const filtered =
@@ -158,22 +154,74 @@ export default function Home() {
           : romanticPrompts.filter((p) => p.category === promptCategory)
       if (filtered.length === 0) return
       setCurrentPrompt(filtered[Math.floor(Math.random() * filtered.length)])
-      setShowPrompt(true)
-      if (hideTimer) clearTimeout(hideTimer)
-      hideTimer = setTimeout(() => setShowPrompt(false), 5000)
+      flashPrompt(5000)
     }, 8000)
 
-    return () => {
-      clearInterval(interval)
-      if (hideTimer) clearTimeout(hideTimer)
+    return () => clearInterval(interval)
+  }, [isSessionActive, promptCategory, flashPrompt])
+
+  // Sessions only start with mutual consent; starting resets the timer.
+  const toggleSession = useCallback(() => {
+    if (isSessionActive) {
+      clearPromptTimer()
+      setShowPrompt(false)
+      setIsSessionActive(false)
+      return
     }
-  }, [isSessionActive, promptCategory])
+
+    if (!mutualConsent) return
+    setSessionTime(0)
+    setIsSessionActive(true)
+  }, [isSessionActive, mutualConsent, clearPromptTimer])
+
+  // Withdrawing consent ends a running session straight away.
+  const handleConsentChange = useCallback(
+    (checked: boolean) => {
+      setMutualConsent(checked)
+      if (!checked) {
+        clearPromptTimer()
+        setShowPrompt(false)
+        setIsSessionActive(false)
+      }
+    },
+    [clearPromptTimer]
+  )
+
+  // Safe-word / emergency stop: end everything immediately and require
+  // consent to be given again before a new session can start.
+  const handleEmergencyStop = useCallback(() => {
+    clearPromptTimer()
+    setIsSessionActive(false)
+    setSessionTime(0)
+    setShowPrompt(false)
+    setMutualConsent(false)
+    if (pairingTimer.current) {
+      clearTimeout(pairingTimer.current)
+      pairingTimer.current = null
+    }
+    setIsPairing(false)
+    setIsPaired(false)
+  }, [clearPromptTimer])
 
   // Pairing simulation
+  // Repeated clicks reuse one timer, and it's cleared on unmount.
   const handlePairing = useCallback(() => {
+    if (pairingTimer.current) clearTimeout(pairingTimer.current)
     setIsPaired(false)
-    setTimeout(() => setIsPaired(true), 2000)
+    setIsPairing(true)
+    pairingTimer.current = setTimeout(() => {
+      setIsPaired(true)
+      setIsPairing(false)
+      pairingTimer.current = null
+    }, 2000)
   }, [])
+
+  useEffect(
+    () => () => {
+      if (pairingTimer.current) clearTimeout(pairingTimer.current)
+    },
+    []
+  )
 
   // Filter prompts by category
   const filteredPrompts = useMemo(() => {
@@ -586,7 +634,7 @@ export default function Home() {
                   <div className="flex items-center justify-center gap-2">
                     <Switch
                       checked={mutualConsent}
-                      onCheckedChange={setMutualConsent}
+                      onCheckedChange={handleConsentChange}
                       className="data-[state=checked]:bg-[#FF6B9D]"
                     />
                     <span className="text-sm text-[#4A2C40]">
@@ -639,6 +687,7 @@ export default function Home() {
                   <Button
                     size="sm"
                     variant="outline"
+                    onClick={handleEmergencyStop}
                     className="border-[#8B2252] text-[#8B2252] hover:bg-[#8B2252] hover:text-white rounded-full"
                   >
                     <Zap className="w-4 h-4 mr-1" />
@@ -835,12 +884,18 @@ export default function Home() {
                 <div className="mt-8 text-center">
                   <Button
                     onClick={handlePairing}
+                    disabled={isPairing}
                     className="bg-gradient-to-r from-[#FF6B9D] to-[#FF8FB1] hover:from-[#FF8FB1] hover:to-[#FF6B9D] text-white rounded-full px-8"
                   >
                     {isPaired ? (
                       <>
                         <CheckCircle2 className="w-4 h-4 mr-2" />
                         Paired Successfully
+                      </>
+                    ) : isPairing ? (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2 animate-spin" />
+                        Pairing…
                       </>
                     ) : (
                       <>
@@ -858,7 +913,7 @@ export default function Home() {
                     >
                       <Badge className="bg-green-100 text-green-700 border-green-200">
                         <Activity className="w-3 h-3 mr-1" />
-                        Session Active
+                        Devices Connected
                       </Badge>
                     </motion.div>
                   )}
@@ -910,15 +965,11 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="flex justify-center mb-8">
+                <div className="flex flex-col items-center gap-2 mb-8">
                   <Button
                     size="lg"
-                    onClick={() => {
-                      setIsSessionActive(!isSessionActive)
-                      if (!isSessionActive) {
-                        setSessionTime(0)
-                      }
-                    }}
+                    onClick={toggleSession}
+                    disabled={!isSessionActive && !mutualConsent}
                     className={`rounded-full px-12 ${
                       isSessionActive 
                         ? 'bg-[#8B2252] hover:bg-[#C71585] text-white' 
@@ -937,6 +988,11 @@ export default function Home() {
                       </>
                     )}
                   </Button>
+                  {!isSessionActive && !mutualConsent && (
+                    <p className="text-sm text-[#4A2C40]/70">
+                      Turn on Mutual Consent in the Privacy Fortress section to start a session.
+                    </p>
+                  )}
                 </div>
 
                 {/* Live Prompt Display */}
@@ -976,16 +1032,21 @@ export default function Home() {
                   <h4 className="font-semibold text-[#8B2252] mb-4 text-center">
                     Trigger Emotional States
                   </h4>
+                  {!isSessionActive && (
+                    <p className="text-sm text-[#4A2C40]/60 mb-4 text-center">
+                      Start a session to try these.
+                    </p>
+                  )}
                   <div className="flex flex-wrap justify-center gap-3">
                     {emotions.map((emotion) => (
                       <Button
                         key={emotion.name}
                         variant="outline"
                         size="sm"
+                        disabled={!isSessionActive}
                         onClick={() => {
                           setCurrentEmotion(emotion)
-                          setShowPrompt(true)
-                          setTimeout(() => setShowPrompt(false), 3000)
+                          flashPrompt(3000)
                         }}
                         className="rounded-full border-[#E8B4B8] hover:bg-[#FCE4EC] hover:border-[#FF6B9D]"
                       >
@@ -1025,7 +1086,7 @@ export default function Home() {
             </Badge>
             <Badge variant="secondary" className="bg-white/50 text-[#8B2252] border-[#E8B4B8]">
               <Shield className="w-3 h-3 mr-1" />
-              End-to-End Encrypted
+              Simulated Demo Data
             </Badge>
             <Badge variant="secondary" className="bg-white/50 text-[#8B2252] border-[#E8B4B8]">
               <Heart className="w-3 h-3 mr-1" />
@@ -1034,7 +1095,11 @@ export default function Home() {
           </div>
 
           <p className="text-sm text-[#4A2C40]/50">
-            © 2024 HeartWhisper. All emotions are valid. 💕
+            © {new Date().getFullYear()} HeartWhisper. All emotions are valid. 💕
+          </p>
+          <p className="mt-2 text-xs text-[#4A2C40]/40">
+            Demo only: heart-rate, voice and emotion readings are simulated in your
+            browser. Nothing is recorded or sent anywhere.
           </p>
         </div>
       </footer>

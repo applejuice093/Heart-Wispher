@@ -9,7 +9,8 @@ A privacy-first, Valentine's-themed emotional connection demo built with Next.js
 - Valentine-themed landing hero with animated hearts
 - Emotion detection dashboard (simulated heart rate / ECG + voice charts)
 - Gentle romantic prompt library with category filters
-- Privacy & consent controls (on-device badge, mutual consent, emergency stop)
+- Privacy & consent controls: a session can only start once Mutual Consent is
+  on, switching consent off ends it, and Emergency Stop resets everything
 - Connection modes: Date Night, Long-Distance, Friendship, Reflection
 - Device pairing simulation (phone + watch)
 
@@ -26,7 +27,8 @@ A privacy-first, Valentine's-themed emotional connection demo built with Next.js
 
 ## Prerequisites
 
-- Node.js 20+ (or Bun 1.1+)
+- Node.js 20+ (or Bun 1.1+); `npm test` needs Node 22.18+ / 23.6+, which can
+  import TypeScript files directly
 - Optional: Caddy if you use the included reverse-proxy config
 
 ## Quick start
@@ -73,7 +75,8 @@ The `build` script produces a Next.js **standalone** output under `.next/standal
 | `build` | Production build + copy static/public into standalone |
 | `start` | Run the standalone server (Bun) |
 | `lint` | ESLint |
-| `typecheck` | `tsc --noEmit` |
+| `typecheck` | `tsc --noEmit` (the production build also fails on type errors) |
+| `test` | Unit tests for `src/lib` helpers with Node's built-in `node:test` |
 | `db:generate` | Generate Prisma client |
 | `db:push` | Push schema to SQLite (no migration files) |
 | `db:migrate` | Prisma migrate (dev) |
@@ -83,24 +86,27 @@ The `build` script produces a Next.js **standalone** output under `.next/standal
 
 ```
 src/
-├── app/                 # App Router (page, layout, API)
+├── app/                 # App Router (page, layout, API health check)
 ├── components/ui/       # shadcn/ui primitives
 ├── hooks/               # Shared React hooks
 └── lib/                 # Utilities, Prisma client, demo data
 prisma/                  # Prisma schema
+tests/                   # node:test unit tests
 db/                      # Local SQLite (gitignored *.db)
 public/                  # Static assets
 ```
 
 ## Environment
 
-See [`.env.example`](./env.example) — primarily `DATABASE_URL` for Prisma SQLite.
+See [`.env.example`](./.env.example) — primarily `DATABASE_URL` for Prisma SQLite.
 
 ## Notes
 
 - Emotion / heart-rate / voice panels are **simulated** for demo and UX exploration.
 - Many UI dependencies (dnd-kit, next-auth, next-intl, etc.) ship with the scaffold and may not yet be used by the main page.
 - Prefer **not** committing real `.env` files or `*.db` binaries.
+- The optional `Caddyfile` only honours `?XTransformPort=` for ports 3000-3099,
+  so the proxy can't be used to reach other services on the host.
 
 ## License
 
