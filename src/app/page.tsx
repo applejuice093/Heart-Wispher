@@ -158,6 +158,17 @@ export default function Home() {
     return () => clearInterval(interval)
   }, [isSessionActive, promptCategory, flashPrompt])
 
+  // Safe-word / emergency stop: end everything immediately and require
+  // consent to be given again before a new session can start.
+  const handleEmergencyStop = useCallback(() => {
+    clearPromptTimer()
+    setIsSessionActive(false)
+    setSessionTime(0)
+    setShowPrompt(false)
+    setMutualConsent(false)
+    setIsPaired(false)
+  }, [clearPromptTimer])
+
   // Pairing simulation
   const handlePairing = useCallback(() => {
     setIsPaired(false)
@@ -628,6 +639,7 @@ export default function Home() {
                   <Button
                     size="sm"
                     variant="outline"
+                    onClick={handleEmergencyStop}
                     className="border-[#8B2252] text-[#8B2252] hover:bg-[#8B2252] hover:text-white rounded-full"
                   >
                     <Zap className="w-4 h-4 mr-1" />
