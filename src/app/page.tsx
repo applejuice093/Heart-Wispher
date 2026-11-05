@@ -1086,7 +1086,7 @@ export default function Home() {
             </Badge>
             <Badge variant="secondary" className="bg-white/50 text-[#8B2252] border-[#E8B4B8]">
               <Shield className="w-3 h-3 mr-1" />
-              End-to-End Encrypted
+              Simulated Demo Data
             </Badge>
             <Badge variant="secondary" className="bg-white/50 text-[#8B2252] border-[#E8B4B8]">
               <Heart className="w-3 h-3 mr-1" />
@@ -1095,7 +1095,11 @@ export default function Home() {
           </div>
 
           <p className="text-sm text-[#4A2C40]/50">
-            © 2024 HeartWhisper. All emotions are valid. 💕
+            © {new Date().getFullYear()} HeartWhisper. All emotions are valid. 💕
+          </p>
+          <p className="mt-2 text-xs text-[#4A2C40]/40">
+            Demo only: heart-rate, voice and emotion readings are simulated in your
+            browser. Nothing is recorded or sent anywhere.
           </p>
         </div>
       </footer>
