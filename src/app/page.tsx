@@ -158,6 +158,33 @@ export default function Home() {
     return () => clearInterval(interval)
   }, [isSessionActive, promptCategory, flashPrompt])
 
+  // Sessions only start with mutual consent; starting resets the timer.
+  const toggleSession = useCallback(() => {
+    if (isSessionActive) {
+      clearPromptTimer()
+      setShowPrompt(false)
+      setIsSessionActive(false)
+      return
+    }
+
+    if (!mutualConsent) return
+    setSessionTime(0)
+    setIsSessionActive(true)
+  }, [isSessionActive, mutualConsent, clearPromptTimer])
+
+  // Withdrawing consent ends a running session straight away.
+  const handleConsentChange = useCallback(
+    (checked: boolean) => {
+      setMutualConsent(checked)
+      if (!checked) {
+        clearPromptTimer()
+        setShowPrompt(false)
+        setIsSessionActive(false)
+      }
+    },
+    [clearPromptTimer]
+  )
+
   // Safe-word / emergency stop: end everything immediately and require
   // consent to be given again before a new session can start.
   const handleEmergencyStop = useCallback(() => {
@@ -586,7 +613,7 @@ export default function Home() {
                   <div className="flex items-center justify-center gap-2">
                     <Switch
                       checked={mutualConsent}
-                      onCheckedChange={setMutualConsent}
+                      onCheckedChange={handleConsentChange}
                       className="data-[state=checked]:bg-[#FF6B9D]"
                     />
                     <span className="text-sm text-[#4A2C40]">
@@ -911,15 +938,11 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="flex justify-center mb-8">
+                <div className="flex flex-col items-center gap-2 mb-8">
                   <Button
                     size="lg"
-                    onClick={() => {
-                      setIsSessionActive(!isSessionActive)
-                      if (!isSessionActive) {
-                        setSessionTime(0)
-                      }
-                    }}
+                    onClick={toggleSession}
+                    disabled={!isSessionActive && !mutualConsent}
                     className={`rounded-full px-12 ${
                       isSessionActive 
                         ? 'bg-[#8B2252] hover:bg-[#C71585] text-white' 
@@ -938,6 +961,11 @@ export default function Home() {
                       </>
                     )}
                   </Button>
+                  {!isSessionActive && !mutualConsent && (
+                    <p className="text-sm text-[#4A2C40]/70">
+                      Turn on Mutual Consent in the Privacy Fortress section to start a session.
+                    </p>
+                  )}
                 </div>
 
                 {/* Live Prompt Display */}
