@@ -1,9 +1,12 @@
 # HeartWhisper reverse proxy (optional)
 # Listens on :81 and forwards to the Next.js app on localhost:3000.
-# Optional query override: ?XTransformPort=<port> proxies to that local port instead.
+# Optional query override: ?XTransformPort=<port> proxies to that local port
+# instead, e.g. a second dev server. Only ports 3000-3099 are accepted:
+# matching any value let anyone who could reach :81 proxy to every service on
+# the host (databases, admin panels, ...). Other values fall through to :3000.
 :81 {
 	@transform_port_query {
-		query XTransformPort=*
+		expression `{query.XTransformPort}.matches("^30[0-9]{2}$")`
 	}
 
 	handle @transform_port_query {
