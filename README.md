@@ -94,7 +94,7 @@ public/                  # Static assets
 
 ## Environment
 
-See [`.env.example`](./env.example) — primarily `DATABASE_URL` for Prisma SQLite.
+See [`.env.example`](./.env.example) — primarily `DATABASE_URL` for Prisma SQLite.
 
 ## Notes
 
