@@ -21,6 +21,7 @@ import {
   generateVoiceData,
   nextHeartRate,
   steadyRandom,
+  BASELINE_HEART_RATE,
   type Emotion,
   type Prompt,
 } from '@/lib/heart-whisper-data'
@@ -68,7 +69,7 @@ const FloatingHearts = () => {
 // Main Page Component
 export default function Home() {
   // State management
-  const [heartRate, setHeartRate] = useState(72)
+  const [heartRate, setHeartRate] = useState(BASELINE_HEART_RATE)
   // Noise-free first render so server HTML and client hydration match;
   // live (random) data starts once a session runs.
   const [ecgData, setEcgData] = useState(() => generateECGData(steadyRandom))
@@ -193,6 +194,7 @@ export default function Home() {
     clearPromptTimer()
     setIsSessionActive(false)
     setSessionTime(0)
+    setHeartRate(BASELINE_HEART_RATE)
     setShowPrompt(false)
     setMutualConsent(false)
     if (pairingTimer.current) {
