@@ -5,6 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  BASELINE_HEART_RATE,
   connectionModes,
   emotions,
   formatSessionTime,
@@ -24,6 +25,8 @@ test("formatSessionTime formats MM:SS and clamps bad input", () => {
     [3599, "59:59"],
     [-3, "00:00"],
     [90.9, "01:30"],
+    [Number.NaN, "00:00"],
+    [Number.POSITIVE_INFINITY, "00:00"],
   ];
   for (const [input, expected] of cases) {
     assert.equal(formatSessionTime(input), expected, `formatSessionTime(${input})`);
@@ -64,6 +67,11 @@ test("nextHeartRate drifts at most 5 bpm and stays within 60-120", () => {
   assert.equal(nextHeartRate(118, () => 0.999999), 120);
   assert.equal(nextHeartRate(61, () => 0), 60);
   assert.equal(nextHeartRate(200, steadyRandom), 120);
+});
+
+test("nextHeartRate recovers from a non-finite previous value", () => {
+  assert.equal(nextHeartRate(Number.NaN, steadyRandom), BASELINE_HEART_RATE);
+  assert.equal(nextHeartRate(Number.POSITIVE_INFINITY, steadyRandom), BASELINE_HEART_RATE);
 });
 
 test("demo content is well formed", () => {

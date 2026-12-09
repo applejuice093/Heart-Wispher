@@ -131,9 +131,10 @@ export const connectionModes: ConnectionMode[] = [
   },
 ];
 
-/** Format a session duration in seconds as MM:SS. */
+/** Format a session duration in seconds as MM:SS (NaN/negative show 00:00). */
 export function formatSessionTime(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
+  // Math.max(0, NaN) is NaN, which would render "NaN:NaN".
+  const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
@@ -181,8 +182,13 @@ export function generateVoiceData(random: RandomSource = Math.random): VoicePoin
   }));
 }
 
+/** Resting heart rate the demo starts from and falls back to on bad input. */
+export const BASELINE_HEART_RATE = 72;
+
 /** Simulated heart rate drift: moves up to ±5 bpm, clamped to 60–120. */
 export function nextHeartRate(previous: number, random: RandomSource = Math.random): number {
+  // A NaN would otherwise stick forever, since every later step adds to it.
+  const start = Number.isFinite(previous) ? previous : BASELINE_HEART_RATE;
   const change = random() * 10 - 5;
-  return Math.round(Math.max(60, Math.min(120, previous + change)));
+  return Math.round(Math.max(60, Math.min(120, start + change)));
 }
