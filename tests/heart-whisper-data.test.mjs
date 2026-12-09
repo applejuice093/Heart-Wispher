@@ -124,3 +124,10 @@ test("nextDetectionAccuracy stays a whole number between 80 and 94", () => {
   assert.equal(nextDetectionAccuracy(() => -1), 80);
   assert.ok(Number.isInteger(nextDetectionAccuracy(steadyRandom)));
 });
+
+test("prompt texts and emotion names are unique (page.tsx uses them as React keys)", () => {
+  const texts = romanticPrompts.map((prompt) => prompt.text);
+  assert.equal(new Set(texts).size, texts.length);
+  const names = emotions.map((emotion) => emotion.name);
+  assert.equal(new Set(names).size, names.length);
+});

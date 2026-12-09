@@ -514,7 +514,7 @@ export default function Home() {
           <div className="grid md:grid-cols-2 gap-4">
             {filteredPrompts.map((prompt, index) => (
               <motion.div
-                key={index}
+                key={prompt.text}
                 initial={{ y: 20, opacity: 0 }}
                 whileInView={{ y: 0, opacity: 1 }}
                 viewport={{ once: true }}
