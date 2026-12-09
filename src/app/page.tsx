@@ -59,7 +59,7 @@ const FloatingHearts = () => {
   )
 
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
       {hearts.map((heart) => (
         <div
           key={heart.id}
@@ -500,6 +500,7 @@ export default function Home() {
                 variant={promptCategory === cat ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setPromptCategory(cat)}
+                aria-pressed={promptCategory === cat}
                 className={promptCategory === cat 
                   ? 'bg-[#FF6B9D] hover:bg-[#FF8FB1] text-white rounded-full' 
                   : 'border-[#FF6B9D] text-[#FF6B9D] rounded-full'
@@ -561,12 +562,13 @@ export default function Home() {
                       key={style.id}
                       variant={promptStyle === style.id ? 'default' : 'outline'}
                       onClick={() => setPromptStyle(style.id)}
+                      aria-pressed={promptStyle === style.id}
                       className={promptStyle === style.id 
                         ? 'bg-[#FF6B9D] hover:bg-[#FF8FB1] text-white rounded-full' 
                         : 'border-[#E8B4B8] text-[#4A2C40] rounded-full hover:bg-[#FCE4EC]'
                       }
                     >
-                      <span className="mr-2">{style.emoji}</span>
+                      <span className="mr-2" aria-hidden="true">{style.emoji}</span>
                       {style.label}
                     </Button>
                   ))}
@@ -1066,7 +1068,7 @@ export default function Home() {
                         }}
                         className="rounded-full border-[#E8B4B8] hover:bg-[#FCE4EC] hover:border-[#FF6B9D]"
                       >
-                        <span className="mr-2">{emotion.emoji}</span>
+                        <span className="mr-2" aria-hidden="true">{emotion.emoji}</span>
                         {emotion.name}
                       </Button>
                     ))}
