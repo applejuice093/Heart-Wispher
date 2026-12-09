@@ -214,3 +214,9 @@ export function pickDifferent<T>(items: readonly T[], current: T | undefined, ra
   const index = Math.min(pool.length - 1, Math.floor(random() * pool.length));
   return pool[index];
 }
+
+/** Simulated "detection accuracy" badge value: a whole percentage in 80–94. */
+export function nextDetectionAccuracy(random: RandomSource = Math.random): number {
+  const r = Math.min(Math.max(random(), 0), 0.999999);
+  return 80 + Math.floor(r * 15);
+}

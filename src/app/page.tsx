@@ -25,6 +25,7 @@ import {
   promptFilters,
   promptsFor,
   pickDifferent,
+  nextDetectionAccuracy,
   type PromptFilter,
   type Emotion,
   type Prompt,
@@ -104,7 +105,7 @@ export default function Home() {
       // Now and then switch to a different simulated emotion
       if (Math.random() > 0.7) {
         setCurrentEmotion((prev) => pickDifferent(emotions, prev))
-        setDetectionAccuracy(80 + Math.floor(Math.random() * 15))
+        setDetectionAccuracy(nextDetectionAccuracy())
       }
     }, 1000)
 

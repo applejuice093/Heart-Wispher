@@ -11,6 +11,7 @@ import {
   formatSessionTime,
   generateECGData,
   generateVoiceData,
+  nextDetectionAccuracy,
   nextHeartRate,
   pickDifferent,
   promptFilters,
@@ -114,4 +115,12 @@ test("pickDifferent never repeats the current item when it has a choice", () => 
   assert.equal(pickDifferent(["only"], "only", () => 0.5), "only");
   assert.equal(pickDifferent(items, undefined, () => 0), "a");
   assert.throws(() => pickDifferent([], undefined));
+});
+
+test("nextDetectionAccuracy stays a whole number between 80 and 94", () => {
+  assert.equal(nextDetectionAccuracy(() => 0), 80);
+  assert.equal(nextDetectionAccuracy(() => 0.999999), 94);
+  assert.equal(nextDetectionAccuracy(() => 1), 94);
+  assert.equal(nextDetectionAccuracy(() => -1), 80);
+  assert.ok(Number.isInteger(nextDetectionAccuracy(steadyRandom)));
 });
