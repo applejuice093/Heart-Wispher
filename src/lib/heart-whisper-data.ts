@@ -92,6 +92,15 @@ export const romanticPrompts: Prompt[] = [
   },
 ];
 
+/** Prompt filter chips shown on the page; "all" disables filtering. */
+export const promptFilters = ["all", "deep", "playful", "romantic"] as const;
+export type PromptFilter = (typeof promptFilters)[number];
+
+/** Prompts matching a filter chip, in their original order. */
+export function promptsFor(filter: PromptFilter, prompts: Prompt[] = romanticPrompts): Prompt[] {
+  return filter === "all" ? prompts : prompts.filter((prompt) => prompt.category === filter);
+}
+
 export const connectionModes: ConnectionMode[] = [
   {
     id: "date-night",
@@ -131,9 +140,10 @@ export const connectionModes: ConnectionMode[] = [
   },
 ];
 
-/** Format a session duration in seconds as MM:SS. */
+/** Format a session duration in seconds as MM:SS (NaN/negative show 00:00). */
 export function formatSessionTime(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
+  // Math.max(0, NaN) is NaN, which would render "NaN:NaN".
+  const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
@@ -181,8 +191,32 @@ export function generateVoiceData(random: RandomSource = Math.random): VoicePoin
   }));
 }
 
+/** Resting heart rate the demo starts from and falls back to on bad input. */
+export const BASELINE_HEART_RATE = 72;
+
 /** Simulated heart rate drift: moves up to ±5 bpm, clamped to 60–120. */
 export function nextHeartRate(previous: number, random: RandomSource = Math.random): number {
+  // A NaN would otherwise stick forever, since every later step adds to it.
+  const start = Number.isFinite(previous) ? previous : BASELINE_HEART_RATE;
   const change = random() * 10 - 5;
-  return Math.round(Math.max(60, Math.min(120, previous + change)));
+  return Math.round(Math.max(60, Math.min(120, start + change)));
+}
+
+/**
+ * Pick a random item that differs from `current` when possible, so the demo
+ * visibly changes on every rotation. Returns `current` for a one-item list
+ * and throws for an empty one.
+ */
+export function pickDifferent<T>(items: readonly T[], current: T | undefined, random: RandomSource = Math.random): T {
+  if (items.length === 0) throw new Error("pickDifferent needs at least one item");
+  const others = items.filter((item) => item !== current);
+  const pool = others.length > 0 ? others : items;
+  const index = Math.min(pool.length - 1, Math.floor(random() * pool.length));
+  return pool[index];
+}
+
+/** Simulated "detection accuracy" badge value: a whole percentage in 80–94. */
+export function nextDetectionAccuracy(random: RandomSource = Math.random): number {
+  const r = Math.min(Math.max(random(), 0), 0.999999);
+  return 80 + Math.floor(r * 15);
 }

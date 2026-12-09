@@ -20,6 +20,15 @@
   rate) live in `src/lib/heart-whisper-data.ts`. Generators take an optional
   random source; the page renders the first frame with `steadyRandom` so the
   server-rendered HTML matches client hydration.
+- The page also takes its demo rules from that module instead of inlining
+  magic numbers: `BASELINE_HEART_RATE` (start value, restored on Emergency
+  Stop), `promptFilters` / `promptsFor` (filter chips and the prompt timer use
+  the same list), `pickDifferent` (each rotation shows a new prompt/emotion)
+  and `nextDetectionAccuracy` (80–94 %). Add new simulated behaviour there so
+  it can be unit tested without React.
+- Accessibility: toggle-style controls (prompt filters, prompt styles,
+  connection-mode cards) expose `aria-pressed`; mode cards are focusable and
+  respond to Enter/Space; decorative hearts and emoji are `aria-hidden`.
 - Session rules in the demo: Start Session requires Mutual Consent, turning
   consent off ends the session, and Emergency Stop ends the session, revokes
   consent and unpairs devices.

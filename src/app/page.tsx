@@ -21,9 +21,23 @@ import {
   generateVoiceData,
   nextHeartRate,
   steadyRandom,
+  BASELINE_HEART_RATE,
+  promptFilters,
+  promptsFor,
+  pickDifferent,
+  nextDetectionAccuracy,
+  type PromptFilter,
   type Emotion,
   type Prompt,
 } from '@/lib/heart-whisper-data'
+
+type PromptStyle = 'gentle' | 'bold' | 'poetic'
+
+const PROMPT_STYLES: { id: PromptStyle; label: string; emoji: string }[] = [
+  { id: 'gentle', label: 'Gentle & Subtle', emoji: '🌸' },
+  { id: 'bold', label: 'Bold & Direct', emoji: '💫' },
+  { id: 'poetic', label: 'Poetic & Dreamy', emoji: '✨' },
+]
 
 // Floating Hearts Background Component
 // Deterministic layout (no Math.random) so SSR and client markup match.
@@ -45,7 +59,7 @@ const FloatingHearts = () => {
   )
 
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
       {hearts.map((heart) => (
         <div
           key={heart.id}
@@ -68,7 +82,7 @@ const FloatingHearts = () => {
 // Main Page Component
 export default function Home() {
   // State management
-  const [heartRate, setHeartRate] = useState(72)
+  const [heartRate, setHeartRate] = useState(BASELINE_HEART_RATE)
   // Noise-free first render so server HTML and client hydration match;
   // live (random) data starts once a session runs.
   const [ecgData, setEcgData] = useState(() => generateECGData(steadyRandom))
@@ -76,7 +90,7 @@ export default function Home() {
   const [currentEmotion, setCurrentEmotion] = useState<Emotion>(emotions[0])
   const [detectionAccuracy, setDetectionAccuracy] = useState(87)
   const [currentPrompt, setCurrentPrompt] = useState<Prompt>(romanticPrompts[0])
-  const [promptCategory, setPromptCategory] = useState('all')
+  const [promptCategory, setPromptCategory] = useState<PromptFilter>('all')
   const [selectedMode, setSelectedMode] = useState<string>('date-night')
   const [isSessionActive, setIsSessionActive] = useState(false)
   const [sessionTime, setSessionTime] = useState(0)
@@ -85,7 +99,7 @@ export default function Home() {
   const [isPairing, setIsPairing] = useState(false)
   const pairingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
-  const [promptStyle, setPromptStyle] = useState<'gentle' | 'bold' | 'poetic'>('gentle')
+  const [promptStyle, setPromptStyle] = useState<PromptStyle>('gentle')
 
   // Simulate real-time heart rate
   useEffect(() => {
@@ -96,10 +110,10 @@ export default function Home() {
       setEcgData(generateECGData())
       setVoiceData(generateVoiceData())
       
-      // Randomly change emotion
+      // Now and then switch to a different simulated emotion
       if (Math.random() > 0.7) {
-        setCurrentEmotion(emotions[Math.floor(Math.random() * emotions.length)])
-        setDetectionAccuracy(80 + Math.floor(Math.random() * 15))
+        setCurrentEmotion((prev) => pickDifferent(emotions, prev))
+        setDetectionAccuracy(nextDetectionAccuracy())
       }
     }, 1000)
 
@@ -148,12 +162,9 @@ export default function Home() {
     if (!isSessionActive) return
 
     const interval = setInterval(() => {
-      const filtered =
-        promptCategory === 'all'
-          ? romanticPrompts
-          : romanticPrompts.filter((p) => p.category === promptCategory)
+      const filtered = promptsFor(promptCategory)
       if (filtered.length === 0) return
-      setCurrentPrompt(filtered[Math.floor(Math.random() * filtered.length)])
+      setCurrentPrompt((prev) => pickDifferent(filtered, prev))
       flashPrompt(5000)
     }, 8000)
 
@@ -193,6 +204,7 @@ export default function Home() {
     clearPromptTimer()
     setIsSessionActive(false)
     setSessionTime(0)
+    setHeartRate(BASELINE_HEART_RATE)
     setShowPrompt(false)
     setMutualConsent(false)
     if (pairingTimer.current) {
@@ -224,10 +236,7 @@ export default function Home() {
   )
 
   // Filter prompts by category
-  const filteredPrompts = useMemo(() => {
-    if (promptCategory === 'all') return romanticPrompts
-    return romanticPrompts.filter(p => p.category === promptCategory)
-  }, [promptCategory])
+  const filteredPrompts = useMemo(() => promptsFor(promptCategory), [promptCategory])
 
   return (
     <div className="min-h-screen relative overflow-x-hidden">
@@ -485,12 +494,13 @@ export default function Home() {
           </motion.div>
 
           <div className="flex flex-wrap justify-center gap-3 mb-8">
-            {['all', 'deep', 'playful', 'romantic'].map((cat) => (
+            {promptFilters.map((cat) => (
               <Button
                 key={cat}
                 variant={promptCategory === cat ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setPromptCategory(cat)}
+                aria-pressed={promptCategory === cat}
                 className={promptCategory === cat 
                   ? 'bg-[#FF6B9D] hover:bg-[#FF8FB1] text-white rounded-full' 
                   : 'border-[#FF6B9D] text-[#FF6B9D] rounded-full'
@@ -504,7 +514,7 @@ export default function Home() {
           <div className="grid md:grid-cols-2 gap-4">
             {filteredPrompts.map((prompt, index) => (
               <motion.div
-                key={index}
+                key={prompt.text}
                 initial={{ y: 20, opacity: 0 }}
                 whileInView={{ y: 0, opacity: 1 }}
                 viewport={{ once: true }}
@@ -547,21 +557,18 @@ export default function Home() {
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-3">
-                  {[
-                    { id: 'gentle', label: 'Gentle & Subtle', emoji: '🌸' },
-                    { id: 'bold', label: 'Bold & Direct', emoji: '💫' },
-                    { id: 'poetic', label: 'Poetic & Dreamy', emoji: '✨' }
-                  ].map((style) => (
+                  {PROMPT_STYLES.map((style) => (
                     <Button
                       key={style.id}
                       variant={promptStyle === style.id ? 'default' : 'outline'}
-                      onClick={() => setPromptStyle(style.id as 'gentle' | 'bold' | 'poetic')}
+                      onClick={() => setPromptStyle(style.id)}
+                      aria-pressed={promptStyle === style.id}
                       className={promptStyle === style.id 
                         ? 'bg-[#FF6B9D] hover:bg-[#FF8FB1] text-white rounded-full' 
                         : 'border-[#E8B4B8] text-[#4A2C40] rounded-full hover:bg-[#FCE4EC]'
                       }
                     >
-                      <span className="mr-2">{style.emoji}</span>
+                      <span className="mr-2" aria-hidden="true">{style.emoji}</span>
                       {style.label}
                     </Button>
                   ))}
@@ -766,6 +773,17 @@ export default function Home() {
                       : 'border-[#E8B4B8]/30'
                   }`}
                   onClick={() => setSelectedMode(mode.id)}
+                  // The card acts as a toggle button, so make it reachable and
+                  // operable from the keyboard and announce its state.
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={selectedMode === mode.id}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setSelectedMode(mode.id)
+                    }
+                  }}
                 >
                   <CardContent className="p-6">
                     <div className="flex items-start gap-4">
@@ -1046,11 +1064,14 @@ export default function Home() {
                         disabled={!isSessionActive}
                         onClick={() => {
                           setCurrentEmotion(emotion)
+                          // Show a fresh prompt from the active filter rather
+                          // than re-flashing whatever was shown last.
+                          setCurrentPrompt((prev) => pickDifferent(filteredPrompts, prev))
                           flashPrompt(3000)
                         }}
                         className="rounded-full border-[#E8B4B8] hover:bg-[#FCE4EC] hover:border-[#FF6B9D]"
                       >
-                        <span className="mr-2">{emotion.emoji}</span>
+                        <span className="mr-2" aria-hidden="true">{emotion.emoji}</span>
                         {emotion.name}
                       </Button>
                     ))}
