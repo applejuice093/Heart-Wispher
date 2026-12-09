@@ -31,6 +31,14 @@ import {
   type Prompt,
 } from '@/lib/heart-whisper-data'
 
+type PromptStyle = 'gentle' | 'bold' | 'poetic'
+
+const PROMPT_STYLES: { id: PromptStyle; label: string; emoji: string }[] = [
+  { id: 'gentle', label: 'Gentle & Subtle', emoji: '🌸' },
+  { id: 'bold', label: 'Bold & Direct', emoji: '💫' },
+  { id: 'poetic', label: 'Poetic & Dreamy', emoji: '✨' },
+]
+
 // Floating Hearts Background Component
 // Deterministic layout (no Math.random) so SSR and client markup match.
 const FloatingHearts = () => {
@@ -91,7 +99,7 @@ export default function Home() {
   const [isPairing, setIsPairing] = useState(false)
   const pairingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
-  const [promptStyle, setPromptStyle] = useState<'gentle' | 'bold' | 'poetic'>('gentle')
+  const [promptStyle, setPromptStyle] = useState<PromptStyle>('gentle')
 
   // Simulate real-time heart rate
   useEffect(() => {
@@ -548,15 +556,11 @@ export default function Home() {
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-3">
-                  {[
-                    { id: 'gentle', label: 'Gentle & Subtle', emoji: '🌸' },
-                    { id: 'bold', label: 'Bold & Direct', emoji: '💫' },
-                    { id: 'poetic', label: 'Poetic & Dreamy', emoji: '✨' }
-                  ].map((style) => (
+                  {PROMPT_STYLES.map((style) => (
                     <Button
                       key={style.id}
                       variant={promptStyle === style.id ? 'default' : 'outline'}
-                      onClick={() => setPromptStyle(style.id as 'gentle' | 'bold' | 'poetic')}
+                      onClick={() => setPromptStyle(style.id)}
                       className={promptStyle === style.id 
                         ? 'bg-[#FF6B9D] hover:bg-[#FF8FB1] text-white rounded-full' 
                         : 'border-[#E8B4B8] text-[#4A2C40] rounded-full hover:bg-[#FCE4EC]'
