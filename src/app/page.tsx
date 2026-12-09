@@ -1064,6 +1064,9 @@ export default function Home() {
                         disabled={!isSessionActive}
                         onClick={() => {
                           setCurrentEmotion(emotion)
+                          // Show a fresh prompt from the active filter rather
+                          // than re-flashing whatever was shown last.
+                          setCurrentPrompt((prev) => pickDifferent(filteredPrompts, prev))
                           flashPrompt(3000)
                         }}
                         className="rounded-full border-[#E8B4B8] hover:bg-[#FCE4EC] hover:border-[#FF6B9D]"
