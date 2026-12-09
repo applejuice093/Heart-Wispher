@@ -771,6 +771,17 @@ export default function Home() {
                       : 'border-[#E8B4B8]/30'
                   }`}
                   onClick={() => setSelectedMode(mode.id)}
+                  // The card acts as a toggle button, so make it reachable and
+                  // operable from the keyboard and announce its state.
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={selectedMode === mode.id}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setSelectedMode(mode.id)
+                    }
+                  }}
                 >
                   <CardContent className="p-6">
                     <div className="flex items-start gap-4">
