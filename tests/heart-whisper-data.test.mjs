@@ -12,6 +12,8 @@ import {
   generateECGData,
   generateVoiceData,
   nextHeartRate,
+  promptFilters,
+  promptsFor,
   romanticPrompts,
   steadyRandom,
 } from "../src/lib/heart-whisper-data.ts";
@@ -86,4 +88,17 @@ test("demo content is well formed", () => {
   const ids = connectionModes.map((mode) => mode.id);
   assert.equal(new Set(ids).size, ids.length, "connection mode ids must be unique");
   assert.ok(ids.includes("date-night"), "page.tsx defaults to date-night");
+});
+
+test("promptsFor filters by category and keeps every prompt for 'all'", () => {
+  assert.deepEqual(promptsFor("all"), romanticPrompts);
+  for (const filter of promptFilters.filter((f) => f !== "all")) {
+    const subset = promptsFor(filter);
+    assert.ok(subset.length > 0, `${filter} should have prompts`);
+    assert.ok(subset.every((prompt) => prompt.category === filter));
+  }
+  const total = promptFilters
+    .filter((f) => f !== "all")
+    .reduce((sum, f) => sum + promptsFor(f).length, 0);
+  assert.equal(total, romanticPrompts.length, "every prompt belongs to one filter");
 });

@@ -92,6 +92,15 @@ export const romanticPrompts: Prompt[] = [
   },
 ];
 
+/** Prompt filter chips shown on the page; "all" disables filtering. */
+export const promptFilters = ["all", "deep", "playful", "romantic"] as const;
+export type PromptFilter = (typeof promptFilters)[number];
+
+/** Prompts matching a filter chip, in their original order. */
+export function promptsFor(filter: PromptFilter, prompts: Prompt[] = romanticPrompts): Prompt[] {
+  return filter === "all" ? prompts : prompts.filter((prompt) => prompt.category === filter);
+}
+
 export const connectionModes: ConnectionMode[] = [
   {
     id: "date-night",

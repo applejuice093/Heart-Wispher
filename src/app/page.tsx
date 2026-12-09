@@ -22,6 +22,9 @@ import {
   nextHeartRate,
   steadyRandom,
   BASELINE_HEART_RATE,
+  promptFilters,
+  promptsFor,
+  type PromptFilter,
   type Emotion,
   type Prompt,
 } from '@/lib/heart-whisper-data'
@@ -77,7 +80,7 @@ export default function Home() {
   const [currentEmotion, setCurrentEmotion] = useState<Emotion>(emotions[0])
   const [detectionAccuracy, setDetectionAccuracy] = useState(87)
   const [currentPrompt, setCurrentPrompt] = useState<Prompt>(romanticPrompts[0])
-  const [promptCategory, setPromptCategory] = useState('all')
+  const [promptCategory, setPromptCategory] = useState<PromptFilter>('all')
   const [selectedMode, setSelectedMode] = useState<string>('date-night')
   const [isSessionActive, setIsSessionActive] = useState(false)
   const [sessionTime, setSessionTime] = useState(0)
@@ -149,10 +152,7 @@ export default function Home() {
     if (!isSessionActive) return
 
     const interval = setInterval(() => {
-      const filtered =
-        promptCategory === 'all'
-          ? romanticPrompts
-          : romanticPrompts.filter((p) => p.category === promptCategory)
+      const filtered = promptsFor(promptCategory)
       if (filtered.length === 0) return
       setCurrentPrompt(filtered[Math.floor(Math.random() * filtered.length)])
       flashPrompt(5000)
@@ -226,10 +226,7 @@ export default function Home() {
   )
 
   // Filter prompts by category
-  const filteredPrompts = useMemo(() => {
-    if (promptCategory === 'all') return romanticPrompts
-    return romanticPrompts.filter(p => p.category === promptCategory)
-  }, [promptCategory])
+  const filteredPrompts = useMemo(() => promptsFor(promptCategory), [promptCategory])
 
   return (
     <div className="min-h-screen relative overflow-x-hidden">
@@ -487,7 +484,7 @@ export default function Home() {
           </motion.div>
 
           <div className="flex flex-wrap justify-center gap-3 mb-8">
-            {['all', 'deep', 'playful', 'romantic'].map((cat) => (
+            {promptFilters.map((cat) => (
               <Button
                 key={cat}
                 variant={promptCategory === cat ? 'default' : 'outline'}
