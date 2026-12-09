@@ -12,6 +12,7 @@ import {
   generateECGData,
   generateVoiceData,
   nextHeartRate,
+  pickDifferent,
   promptFilters,
   promptsFor,
   romanticPrompts,
@@ -101,4 +102,16 @@ test("promptsFor filters by category and keeps every prompt for 'all'", () => {
     .filter((f) => f !== "all")
     .reduce((sum, f) => sum + promptsFor(f).length, 0);
   assert.equal(total, romanticPrompts.length, "every prompt belongs to one filter");
+});
+
+test("pickDifferent never repeats the current item when it has a choice", () => {
+  const items = ["a", "b", "c"];
+  for (const r of [0, 0.3, 0.6, 0.999999, 1]) {
+    const picked = pickDifferent(items, "b", () => r);
+    assert.notEqual(picked, "b");
+    assert.ok(items.includes(picked));
+  }
+  assert.equal(pickDifferent(["only"], "only", () => 0.5), "only");
+  assert.equal(pickDifferent(items, undefined, () => 0), "a");
+  assert.throws(() => pickDifferent([], undefined));
 });

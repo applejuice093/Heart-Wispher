@@ -24,6 +24,7 @@ import {
   BASELINE_HEART_RATE,
   promptFilters,
   promptsFor,
+  pickDifferent,
   type PromptFilter,
   type Emotion,
   type Prompt,
@@ -100,9 +101,9 @@ export default function Home() {
       setEcgData(generateECGData())
       setVoiceData(generateVoiceData())
       
-      // Randomly change emotion
+      // Now and then switch to a different simulated emotion
       if (Math.random() > 0.7) {
-        setCurrentEmotion(emotions[Math.floor(Math.random() * emotions.length)])
+        setCurrentEmotion((prev) => pickDifferent(emotions, prev))
         setDetectionAccuracy(80 + Math.floor(Math.random() * 15))
       }
     }, 1000)
@@ -154,7 +155,7 @@ export default function Home() {
     const interval = setInterval(() => {
       const filtered = promptsFor(promptCategory)
       if (filtered.length === 0) return
-      setCurrentPrompt(filtered[Math.floor(Math.random() * filtered.length)])
+      setCurrentPrompt((prev) => pickDifferent(filtered, prev))
       flashPrompt(5000)
     }, 8000)
 

@@ -201,3 +201,16 @@ export function nextHeartRate(previous: number, random: RandomSource = Math.rand
   const change = random() * 10 - 5;
   return Math.round(Math.max(60, Math.min(120, start + change)));
 }
+
+/**
+ * Pick a random item that differs from `current` when possible, so the demo
+ * visibly changes on every rotation. Returns `current` for a one-item list
+ * and throws for an empty one.
+ */
+export function pickDifferent<T>(items: readonly T[], current: T | undefined, random: RandomSource = Math.random): T {
+  if (items.length === 0) throw new Error("pickDifferent needs at least one item");
+  const others = items.filter((item) => item !== current);
+  const pool = others.length > 0 ? others : items;
+  const index = Math.min(pool.length - 1, Math.floor(random() * pool.length));
+  return pool[index];
+}
