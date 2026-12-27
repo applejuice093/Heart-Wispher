@@ -6,6 +6,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   BASELINE_HEART_RATE,
+  DEFAULT_DETECTION_ACCURACY,
+  PROMPT_STYLES,
+  clampUnitRandom,
+  formatPromptForStyle,
+  getConnectionModeById,
+  getFloatingHeartsLayout,
+  getHeartRateZone,
   connectionModes,
   emotions,
   formatSessionTime,
@@ -130,4 +137,56 @@ test("prompt texts and emotion names are unique (page.tsx uses them as React key
   assert.equal(new Set(texts).size, texts.length);
   const names = emotions.map((emotion) => emotion.name);
   assert.equal(new Set(names).size, names.length);
+});
+
+test("clampUnitRandom normalizes NaN, Infinity, negative, and >=1 samples into [0, 1)", () => {
+  assert.equal(clampUnitRandom(() => Number.NaN), 0.5);
+  assert.equal(clampUnitRandom(() => Number.POSITIVE_INFINITY), 0.5);
+  assert.equal(clampUnitRandom(() => -5), 0);
+  assert.ok(clampUnitRandom(() => 2) < 1 && clampUnitRandom(() => 2) > 0.99);
+});
+
+test("biometric and picker helpers stay valid when given a broken random source", () => {
+  const broken = () => Number.NaN;
+  assert.equal(nextHeartRate(75, broken), 75);
+  assert.equal(nextDetectionAccuracy(broken), 87);
+  const picked = pickDifferent(["a", "b", "c"], "a", () => -10);
+  assert.ok(picked === "b" || picked === "c");
+  const ecg = generateECGData(broken);
+  assert.ok(ecg.every((p) => Number.isFinite(p.value)));
+  const voice = generateVoiceData(broken);
+  assert.ok(voice.every((p) => Number.isFinite(p.pitch) && Number.isFinite(p.tone) && Number.isFinite(p.rate)));
+  assert.ok(DEFAULT_DETECTION_ACCURACY >= 80 && DEFAULT_DETECTION_ACCURACY <= 94);
+});
+
+test("formatPromptForStyle formats prompts cleanly for gentle, bold, and poetic styles", () => {
+  const sample = romanticPrompts[0];
+  assert.equal(PROMPT_STYLES.length, 3);
+  assert.equal(formatPromptForStyle(sample, "gentle"), sample.text);
+  assert.equal(formatPromptForStyle(sample, "bold"), `Direct cue: ${sample.text}`);
+  assert.equal(formatPromptForStyle(sample, "poetic"), `“${sample.text}”`);
+});
+
+test("getHeartRateZone classifies calm, elevated, racing and recovers from NaN", () => {
+  assert.equal(getHeartRateZone(68), "calm");
+  assert.equal(getHeartRateZone(79), "calm");
+  assert.equal(getHeartRateZone(80), "elevated");
+  assert.equal(getHeartRateZone(99), "elevated");
+  assert.equal(getHeartRateZone(100), "racing");
+  assert.equal(getHeartRateZone(Number.NaN), "calm");
+});
+
+test("getConnectionModeById returns the matching mode or falls back to date-night", () => {
+  assert.equal(getConnectionModeById("friendship").id, "friendship");
+  assert.equal(getConnectionModeById("unknown-mode").id, "date-night");
+});
+
+test("getFloatingHeartsLayout is deterministic and handles invalid counts safely", () => {
+  const a = getFloatingHeartsLayout(20);
+  const b = getFloatingHeartsLayout(20);
+  assert.equal(a.length, 20);
+  assert.deepEqual(a, b);
+  assert.ok(a.every((h) => h.left >= 0 && h.left < 100 && h.opacity > 0 && h.opacity < 1));
+  assert.deepEqual(getFloatingHeartsLayout(-5), []);
+  assert.deepEqual(getFloatingHeartsLayout(Number.NaN), []);
 });
