@@ -27,18 +27,13 @@ import {
   promptsFor,
   pickDifferent,
   nextDetectionAccuracy,
+  PROMPT_STYLES,
+  formatPromptForStyle,
+  type PromptStyle,
   type PromptFilter,
   type Emotion,
   type Prompt,
 } from '@/lib/heart-whisper-data'
-
-type PromptStyle = 'gentle' | 'bold' | 'poetic'
-
-const PROMPT_STYLES: { id: PromptStyle; label: string; emoji: string }[] = [
-  { id: 'gentle', label: 'Gentle & Subtle', emoji: '🌸' },
-  { id: 'bold', label: 'Bold & Direct', emoji: '💫' },
-  { id: 'poetic', label: 'Poetic & Dreamy', emoji: '✨' },
-]
 
 // Floating Hearts Background Component
 // Deterministic layout (no Math.random) so SSR and client markup match.
@@ -1040,7 +1035,7 @@ export default function Home() {
                                 Whisper Detected
                               </div>
                               <p className="text-[#4A2C40] text-lg">
-                                {currentPrompt.text}
+                                {formatPromptForStyle(currentPrompt, promptStyle)}
                               </p>
                             </div>
                           </div>

@@ -232,3 +232,29 @@ export function pickDifferent<T>(items: readonly T[], current: T | undefined, ra
 export function nextDetectionAccuracy(random: RandomSource = Math.random): number {
   return 80 + Math.floor(clampUnitRandom(random) * 15);
 }
+
+export type PromptStyle = "gentle" | "bold" | "poetic";
+
+export interface PromptStyleOption {
+  id: PromptStyle;
+  label: string;
+  emoji: string;
+}
+
+export const PROMPT_STYLES: readonly PromptStyleOption[] = [
+  { id: "gentle", label: "Gentle & Subtle", emoji: "🌸" },
+  { id: "bold", label: "Bold & Direct", emoji: "💫" },
+  { id: "poetic", label: "Poetic & Dreamy", emoji: "✨" },
+];
+
+/** Formats a prompt according to the user's selected delivery style. */
+export function formatPromptForStyle(prompt: Prompt, style: PromptStyle): string {
+  const base = prompt.text.trim();
+  if (style === "bold") {
+    return `Direct cue: ${base}`;
+  }
+  if (style === "poetic") {
+    return `“${base}”`;
+  }
+  return base;
+}
