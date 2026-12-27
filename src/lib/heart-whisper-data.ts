@@ -204,6 +204,9 @@ export function generateVoiceData(random: RandomSource = Math.random): VoicePoin
 /** Resting heart rate the demo starts from and falls back to on bad input. */
 export const BASELINE_HEART_RATE = 72;
 
+/** Initial simulated detection accuracy shown on load and restored on reset. */
+export const DEFAULT_DETECTION_ACCURACY = 87;
+
 /** Simulated heart rate drift: moves up to ±5 bpm, clamped to 60–120. */
 export function nextHeartRate(previous: number, random: RandomSource = Math.random): number {
   // A NaN would otherwise stick forever, since every later step adds to it.

@@ -22,6 +22,7 @@ import {
   nextHeartRate,
   steadyRandom,
   BASELINE_HEART_RATE,
+  DEFAULT_DETECTION_ACCURACY,
   promptFilters,
   promptsFor,
   pickDifferent,
@@ -88,7 +89,7 @@ export default function Home() {
   const [ecgData, setEcgData] = useState(() => generateECGData(steadyRandom))
   const [voiceData, setVoiceData] = useState(() => generateVoiceData(steadyRandom))
   const [currentEmotion, setCurrentEmotion] = useState<Emotion>(emotions[0])
-  const [detectionAccuracy, setDetectionAccuracy] = useState(87)
+  const [detectionAccuracy, setDetectionAccuracy] = useState(DEFAULT_DETECTION_ACCURACY)
   const [currentPrompt, setCurrentPrompt] = useState<Prompt>(romanticPrompts[0])
   const [promptCategory, setPromptCategory] = useState<PromptFilter>('all')
   const [selectedMode, setSelectedMode] = useState<string>('date-night')
@@ -205,6 +206,10 @@ export default function Home() {
     setIsSessionActive(false)
     setSessionTime(0)
     setHeartRate(BASELINE_HEART_RATE)
+    setEcgData(generateECGData(steadyRandom))
+    setVoiceData(generateVoiceData(steadyRandom))
+    setCurrentEmotion(emotions[0])
+    setDetectionAccuracy(DEFAULT_DETECTION_ACCURACY)
     setShowPrompt(false)
     setMutualConsent(false)
     if (pairingTimer.current) {
