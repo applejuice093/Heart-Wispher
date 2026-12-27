@@ -158,6 +158,16 @@ export type RandomSource = () => number;
  */
 export const steadyRandom: RandomSource = () => 0.5;
 
+/**
+ * Normalize a random source sample into [0, 1).
+ * Protects callers against NaN, Infinity, or out-of-range test doubles.
+ */
+export function clampUnitRandom(random: RandomSource = Math.random): number {
+  const sample = random();
+  if (!Number.isFinite(sample)) return 0.5;
+  return Math.min(Math.max(sample, 0), 0.999999);
+}
+
 export interface EcgPoint {
   time: number;
   value: number;
@@ -177,7 +187,7 @@ const ECG_BEAT_SHAPE = [0, 0, 0.2, 1, -0.3, 0.5, 0.1, 0, 0, 0];
 export function generateECGData(random: RandomSource = Math.random): EcgPoint[] {
   return Array.from({ length: 50 }, (_, i) => ({
     time: i,
-    value: ECG_BEAT_SHAPE[i % ECG_BEAT_SHAPE.length] + (random() * 0.1 - 0.05),
+    value: ECG_BEAT_SHAPE[i % ECG_BEAT_SHAPE.length] + (clampUnitRandom(random) * 0.1 - 0.05),
   }));
 }
 
@@ -185,20 +195,23 @@ export function generateECGData(random: RandomSource = Math.random): EcgPoint[] 
 export function generateVoiceData(random: RandomSource = Math.random): VoicePoint[] {
   return Array.from({ length: 20 }, (_, i) => ({
     time: i,
-    pitch: 150 + Math.sin(i * 0.5) * 30 + random() * 20,
-    tone: 0.5 + Math.sin(i * 0.3) * 0.3 + random() * 0.1,
-    rate: 120 + Math.cos(i * 0.4) * 20 + random() * 10,
+    pitch: 150 + Math.sin(i * 0.5) * 30 + clampUnitRandom(random) * 20,
+    tone: 0.5 + Math.sin(i * 0.3) * 0.3 + clampUnitRandom(random) * 0.1,
+    rate: 120 + Math.cos(i * 0.4) * 20 + clampUnitRandom(random) * 10,
   }));
 }
 
 /** Resting heart rate the demo starts from and falls back to on bad input. */
 export const BASELINE_HEART_RATE = 72;
 
+/** Initial simulated detection accuracy shown on load and restored on reset. */
+export const DEFAULT_DETECTION_ACCURACY = 87;
+
 /** Simulated heart rate drift: moves up to ±5 bpm, clamped to 60–120. */
 export function nextHeartRate(previous: number, random: RandomSource = Math.random): number {
   // A NaN would otherwise stick forever, since every later step adds to it.
   const start = Number.isFinite(previous) ? previous : BASELINE_HEART_RATE;
-  const change = random() * 10 - 5;
+  const change = clampUnitRandom(random) * 10 - 5;
   return Math.round(Math.max(60, Math.min(120, start + change)));
 }
 
@@ -211,12 +224,77 @@ export function pickDifferent<T>(items: readonly T[], current: T | undefined, ra
   if (items.length === 0) throw new Error("pickDifferent needs at least one item");
   const others = items.filter((item) => item !== current);
   const pool = others.length > 0 ? others : items;
-  const index = Math.min(pool.length - 1, Math.floor(random() * pool.length));
+  const index = Math.floor(clampUnitRandom(random) * pool.length);
   return pool[index];
 }
 
 /** Simulated "detection accuracy" badge value: a whole percentage in 80–94. */
 export function nextDetectionAccuracy(random: RandomSource = Math.random): number {
-  const r = Math.min(Math.max(random(), 0), 0.999999);
-  return 80 + Math.floor(r * 15);
+  return 80 + Math.floor(clampUnitRandom(random) * 15);
+}
+
+export type PromptStyle = "gentle" | "bold" | "poetic";
+
+export interface PromptStyleOption {
+  id: PromptStyle;
+  label: string;
+  emoji: string;
+}
+
+export const PROMPT_STYLES: readonly PromptStyleOption[] = [
+  { id: "gentle", label: "Gentle & Subtle", emoji: "🌸" },
+  { id: "bold", label: "Bold & Direct", emoji: "💫" },
+  { id: "poetic", label: "Poetic & Dreamy", emoji: "✨" },
+];
+
+/** Formats a prompt according to the user's selected delivery style. */
+export function formatPromptForStyle(prompt: Prompt, style: PromptStyle): string {
+  const base = prompt.text.trim();
+  if (style === "bold") {
+    return `Direct cue: ${base}`;
+  }
+  if (style === "poetic") {
+    return `“${base}”`;
+  }
+  return base;
+}
+
+export type HeartRateZone = "calm" | "elevated" | "racing";
+
+/** Classifies a heart rate (bpm) into a simple demo zone; recovers from non-finite values. */
+export function getHeartRateZone(bpm: number): HeartRateZone {
+  const safe = Number.isFinite(bpm) ? bpm : BASELINE_HEART_RATE;
+  if (safe < 80) return "calm";
+  if (safe < 100) return "elevated";
+  return "racing";
+}
+
+/** Looks up a connection mode by id, falling back to the default Date Night mode. */
+export function getConnectionModeById(id: string): ConnectionMode {
+  return connectionModes.find((mode) => mode.id === id) ?? connectionModes[0];
+}
+
+export interface FloatingHeartItem {
+  id: number;
+  left: number;
+  delay: number;
+  duration: number;
+  size: number;
+  opacity: number;
+}
+
+/** Deterministic background heart layout so SSR and client hydration match. */
+export function getFloatingHeartsLayout(count: number = 20): FloatingHeartItem[] {
+  const safeCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  return Array.from({ length: safeCount }, (_, i) => {
+    const seed = (i + 1) * 17;
+    return {
+      id: i,
+      left: (seed * 7) % 100,
+      delay: seed % 15,
+      duration: 15 + (seed % 10),
+      size: 16 + (seed % 24),
+      opacity: 0.2 + (seed % 40) / 100,
+    };
+  });
 }

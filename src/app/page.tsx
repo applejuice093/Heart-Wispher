@@ -22,41 +22,24 @@ import {
   nextHeartRate,
   steadyRandom,
   BASELINE_HEART_RATE,
+  DEFAULT_DETECTION_ACCURACY,
   promptFilters,
   promptsFor,
   pickDifferent,
   nextDetectionAccuracy,
+  PROMPT_STYLES,
+  formatPromptForStyle,
+  getFloatingHeartsLayout,
+  type PromptStyle,
   type PromptFilter,
   type Emotion,
   type Prompt,
 } from '@/lib/heart-whisper-data'
 
-type PromptStyle = 'gentle' | 'bold' | 'poetic'
-
-const PROMPT_STYLES: { id: PromptStyle; label: string; emoji: string }[] = [
-  { id: 'gentle', label: 'Gentle & Subtle', emoji: '🌸' },
-  { id: 'bold', label: 'Bold & Direct', emoji: '💫' },
-  { id: 'poetic', label: 'Poetic & Dreamy', emoji: '✨' },
-]
-
 // Floating Hearts Background Component
 // Deterministic layout (no Math.random) so SSR and client markup match.
 const FloatingHearts = () => {
-  const hearts = useMemo(
-    () =>
-      Array.from({ length: 20 }, (_, i) => {
-        const seed = (i + 1) * 17
-        return {
-          id: i,
-          left: (seed * 7) % 100,
-          delay: (seed % 15),
-          duration: 15 + (seed % 10),
-          size: 16 + (seed % 24),
-          opacity: 0.2 + ((seed % 40) / 100),
-        }
-      }),
-    []
-  )
+  const hearts = useMemo(() => getFloatingHeartsLayout(20), [])
 
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
@@ -88,7 +71,7 @@ export default function Home() {
   const [ecgData, setEcgData] = useState(() => generateECGData(steadyRandom))
   const [voiceData, setVoiceData] = useState(() => generateVoiceData(steadyRandom))
   const [currentEmotion, setCurrentEmotion] = useState<Emotion>(emotions[0])
-  const [detectionAccuracy, setDetectionAccuracy] = useState(87)
+  const [detectionAccuracy, setDetectionAccuracy] = useState(DEFAULT_DETECTION_ACCURACY)
   const [currentPrompt, setCurrentPrompt] = useState<Prompt>(romanticPrompts[0])
   const [promptCategory, setPromptCategory] = useState<PromptFilter>('all')
   const [selectedMode, setSelectedMode] = useState<string>('date-night')
@@ -205,6 +188,10 @@ export default function Home() {
     setIsSessionActive(false)
     setSessionTime(0)
     setHeartRate(BASELINE_HEART_RATE)
+    setEcgData(generateECGData(steadyRandom))
+    setVoiceData(generateVoiceData(steadyRandom))
+    setCurrentEmotion(emotions[0])
+    setDetectionAccuracy(DEFAULT_DETECTION_ACCURACY)
     setShowPrompt(false)
     setMutualConsent(false)
     if (pairingTimer.current) {
@@ -1035,7 +1022,7 @@ export default function Home() {
                                 Whisper Detected
                               </div>
                               <p className="text-[#4A2C40] text-lg">
-                                {currentPrompt.text}
+                                {formatPromptForStyle(currentPrompt, promptStyle)}
                               </p>
                             </div>
                           </div>

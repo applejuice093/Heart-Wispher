@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { resolveMetadataBase } from "@/lib/site-config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     icon: "/logo.svg",
     apple: "/heart-logo.png",
   },
-  metadataBase: new URL(process.env.NEXTAUTH_URL ?? "http://localhost:3000"),
+  metadataBase: resolveMetadataBase(process.env.NEXTAUTH_URL),
   openGraph: {
     title: "HeartWhisper - Bridging Silent Emotions",
     description: "A privacy-first emotional connection app for expressing unspoken feelings",
