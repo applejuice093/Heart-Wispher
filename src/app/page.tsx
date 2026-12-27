@@ -29,6 +29,7 @@ import {
   nextDetectionAccuracy,
   PROMPT_STYLES,
   formatPromptForStyle,
+  getFloatingHeartsLayout,
   type PromptStyle,
   type PromptFilter,
   type Emotion,
@@ -38,21 +39,7 @@ import {
 // Floating Hearts Background Component
 // Deterministic layout (no Math.random) so SSR and client markup match.
 const FloatingHearts = () => {
-  const hearts = useMemo(
-    () =>
-      Array.from({ length: 20 }, (_, i) => {
-        const seed = (i + 1) * 17
-        return {
-          id: i,
-          left: (seed * 7) % 100,
-          delay: (seed % 15),
-          duration: 15 + (seed % 10),
-          size: 16 + (seed % 24),
-          opacity: 0.2 + ((seed % 40) / 100),
-        }
-      }),
-    []
-  )
+  const hearts = useMemo(() => getFloatingHeartsLayout(20), [])
 
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">

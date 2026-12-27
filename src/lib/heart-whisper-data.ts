@@ -273,3 +273,28 @@ export function getHeartRateZone(bpm: number): HeartRateZone {
 export function getConnectionModeById(id: string): ConnectionMode {
   return connectionModes.find((mode) => mode.id === id) ?? connectionModes[0];
 }
+
+export interface FloatingHeartItem {
+  id: number;
+  left: number;
+  delay: number;
+  duration: number;
+  size: number;
+  opacity: number;
+}
+
+/** Deterministic background heart layout so SSR and client hydration match. */
+export function getFloatingHeartsLayout(count: number = 20): FloatingHeartItem[] {
+  const safeCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  return Array.from({ length: safeCount }, (_, i) => {
+    const seed = (i + 1) * 17;
+    return {
+      id: i,
+      left: (seed * 7) % 100,
+      delay: seed % 15,
+      duration: 15 + (seed % 10),
+      size: 16 + (seed % 24),
+      opacity: 0.2 + (seed % 40) / 100,
+    };
+  });
+}
