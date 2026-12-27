@@ -35,7 +35,15 @@
 - Tests in `tests/*.test.mjs` import the TypeScript module directly using
   Node's type stripping, so they need no extra test framework.
 - Prisma models in `prisma/schema.prisma` are scaffolding for future persistence; the demo does not require a DB to render the landing experience.
-- Health check: `GET /api` returns JSON `{ ok: true, service: "heart-whisper", ... }`.
+- Additional pure helpers in `src/lib/heart-whisper-data.ts`: `clampUnitRandom`
+  (guards all simulated generators against out-of-range or `NaN` random sources),
+  `DEFAULT_DETECTION_ACCURACY` (restored along with steady ECG/voice charts on Emergency Stop),
+  `PROMPT_STYLES` / `formatPromptForStyle`, `getHeartRateZone`, `getConnectionModeById`,
+  and `getFloatingHeartsLayout`.
+- Site URL safety: `src/lib/site-config.ts` exports `resolveMetadataBase` so an empty or
+  malformed `NEXTAUTH_URL` falls back to `http://localhost:3000` instead of throwing during SSR.
+- Health check: `GET /api` uses `buildHealthPayload` (`src/lib/health.ts`) and returns JSON
+  `{ ok: true, service: "heart-whisper", message, timestamp }` with `Cache-Control: no-store`.
 
 ## Reverse proxy
 
