@@ -158,6 +158,16 @@ export type RandomSource = () => number;
  */
 export const steadyRandom: RandomSource = () => 0.5;
 
+/**
+ * Normalize a random source sample into [0, 1).
+ * Protects callers against NaN, Infinity, or out-of-range test doubles.
+ */
+export function clampUnitRandom(random: RandomSource = Math.random): number {
+  const sample = random();
+  if (!Number.isFinite(sample)) return 0.5;
+  return Math.min(Math.max(sample, 0), 0.999999);
+}
+
 export interface EcgPoint {
   time: number;
   value: number;
@@ -177,7 +187,7 @@ const ECG_BEAT_SHAPE = [0, 0, 0.2, 1, -0.3, 0.5, 0.1, 0, 0, 0];
 export function generateECGData(random: RandomSource = Math.random): EcgPoint[] {
   return Array.from({ length: 50 }, (_, i) => ({
     time: i,
-    value: ECG_BEAT_SHAPE[i % ECG_BEAT_SHAPE.length] + (random() * 0.1 - 0.05),
+    value: ECG_BEAT_SHAPE[i % ECG_BEAT_SHAPE.length] + (clampUnitRandom(random) * 0.1 - 0.05),
   }));
 }
 
@@ -185,9 +195,9 @@ export function generateECGData(random: RandomSource = Math.random): EcgPoint[] 
 export function generateVoiceData(random: RandomSource = Math.random): VoicePoint[] {
   return Array.from({ length: 20 }, (_, i) => ({
     time: i,
-    pitch: 150 + Math.sin(i * 0.5) * 30 + random() * 20,
-    tone: 0.5 + Math.sin(i * 0.3) * 0.3 + random() * 0.1,
-    rate: 120 + Math.cos(i * 0.4) * 20 + random() * 10,
+    pitch: 150 + Math.sin(i * 0.5) * 30 + clampUnitRandom(random) * 20,
+    tone: 0.5 + Math.sin(i * 0.3) * 0.3 + clampUnitRandom(random) * 0.1,
+    rate: 120 + Math.cos(i * 0.4) * 20 + clampUnitRandom(random) * 10,
   }));
 }
 
@@ -198,7 +208,7 @@ export const BASELINE_HEART_RATE = 72;
 export function nextHeartRate(previous: number, random: RandomSource = Math.random): number {
   // A NaN would otherwise stick forever, since every later step adds to it.
   const start = Number.isFinite(previous) ? previous : BASELINE_HEART_RATE;
-  const change = random() * 10 - 5;
+  const change = clampUnitRandom(random) * 10 - 5;
   return Math.round(Math.max(60, Math.min(120, start + change)));
 }
 
@@ -211,12 +221,11 @@ export function pickDifferent<T>(items: readonly T[], current: T | undefined, ra
   if (items.length === 0) throw new Error("pickDifferent needs at least one item");
   const others = items.filter((item) => item !== current);
   const pool = others.length > 0 ? others : items;
-  const index = Math.min(pool.length - 1, Math.floor(random() * pool.length));
+  const index = Math.floor(clampUnitRandom(random) * pool.length);
   return pool[index];
 }
 
 /** Simulated "detection accuracy" badge value: a whole percentage in 80–94. */
 export function nextDetectionAccuracy(random: RandomSource = Math.random): number {
-  const r = Math.min(Math.max(random(), 0), 0.999999);
-  return 80 + Math.floor(r * 15);
+  return 80 + Math.floor(clampUnitRandom(random) * 15);
 }
