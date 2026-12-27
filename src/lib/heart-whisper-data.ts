@@ -258,3 +258,18 @@ export function formatPromptForStyle(prompt: Prompt, style: PromptStyle): string
   }
   return base;
 }
+
+export type HeartRateZone = "calm" | "elevated" | "racing";
+
+/** Classifies a heart rate (bpm) into a simple demo zone; recovers from non-finite values. */
+export function getHeartRateZone(bpm: number): HeartRateZone {
+  const safe = Number.isFinite(bpm) ? bpm : BASELINE_HEART_RATE;
+  if (safe < 80) return "calm";
+  if (safe < 100) return "elevated";
+  return "racing";
+}
+
+/** Looks up a connection mode by id, falling back to the default Date Night mode. */
+export function getConnectionModeById(id: string): ConnectionMode {
+  return connectionModes.find((mode) => mode.id === id) ?? connectionModes[0];
+}
