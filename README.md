@@ -98,7 +98,11 @@ public/                  # Static assets
 
 ## Environment
 
-See [`.env.example`](./.env.example) — primarily `DATABASE_URL` for Prisma SQLite.
+See [`.env.example`](./.env.example) — primarily `DATABASE_URL` for Prisma SQLite. If `NEXTAUTH_URL` is unset, blank, or invalid, `metadataBase` safely falls back to `http://localhost:3000`.
+
+## Health check
+
+`GET /api` returns `{ "ok": true, "service": "heart-whisper", "message": "HeartWhisper API is running", "timestamp": "<ISO-8601>" }` with `Cache-Control: no-store`.
 
 ## Notes
 
